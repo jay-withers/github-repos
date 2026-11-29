@@ -180,3 +180,11 @@ versioning and soft-delete, not from any import/recovery mechanism in the
 module itself. Changes apply through `cd-terraform` (see CI above); `make apply`
 locally is break-glass, for when an apply has broken the `apply` environment
 or its identity. See `terraform/README.md` for auth.
+
+## Decisions not to re-litigate
+
+Changes considered and declined, one line each: what, why not, and what
+would change the answer. Reviews read this first, so they don't propose
+them again.
+
+- None yet.
