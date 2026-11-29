@@ -1,5 +1,5 @@
 terraform {
-  required_version = ">= 1.7"
+  required_version = ">= 1.9"
 
   backend "azurerm" {
     resource_group_name  = "rg-tfstate-shared"

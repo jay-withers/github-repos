@@ -48,6 +48,7 @@ jobs:
   remove-lock:
     name: Remove lock
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     environment: apply
     permissions:
       id-token: write

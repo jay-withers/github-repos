@@ -10,10 +10,6 @@
 # terraform_standard_module_structure rule covers variables.tf/outputs.tf but
 # hardcodes those exact filenames (no topic-scoped variants, no
 # locals/data/versions support), so this replaces it entirely.
-#
-# Verbatim copy of jay-withers/template-repo-terraform-root's
-# scripts/check-tf-standards.sh — re-copy rather than hand-editing if it
-# changes upstream.
 set -euo pipefail
 
 violations=0
