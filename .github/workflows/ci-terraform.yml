@@ -16,7 +16,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: read
-    uses: jay-withers/workflows/.github/workflows/terraform.yml@08768b587a25ed4ca83143fd87fb5199c385b75d # v1.40.0
+    uses: jay-withers/workflows/.github/workflows/terraform.yml@0aed9425776b2615b4c1b0ca17084d412752d331 # v1.40.1
 
   # No credentialled plan on pull requests, deliberately. The only identity
   # and token that can read everything this configuration touches are the
