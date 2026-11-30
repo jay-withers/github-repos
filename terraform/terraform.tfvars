@@ -419,8 +419,18 @@ repos = {
     #
     # This is also why the contexts throughout this file are namespaced: a
     # reusable-workflow call reports as `<caller job id> / <reusable job name>`.
+    #
+    # The go, node, dotnet and terraform contexts are _self_ci.yml's
+    # self-tests: each runs a reusable workflow against a sample under tests/,
+    # on every event with no path filter, so none sits pending. Required so a
+    # change that breaks a reusable workflow, Renovate's auto-merged ones
+    # included, can't merge (v1.41.0 added the terraform one).
     required_status_checks = [
       { context = "pre-commit / Pre-commit" },
+      { context = "go / Test" },
+      { context = "node / Test" },
+      { context = "dotnet / Test" },
+      { context = "terraform / Terraform" },
     ]
     # Runs CodeQL (_self_codeql.yml) over its GitHub Actions workflows, so new
     # high/critical alerts block merges.
