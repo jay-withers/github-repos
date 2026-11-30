@@ -41,8 +41,9 @@ repos = {
   "terraform-root-aks" = {
     description = "Private AKS cluster with Flux GitOps, VNet, Key Vault, Loki log storage and a jump box, deployed as an application landing zone spoke"
     # `no-scan` while parked (since 2026-11-19): repo-agent skips repos with
-    # that topic, so the digest stops listing its Renovate PRs, which nobody
-    # is merging until it's unparked. Drop the topic when it's unparked.
+    # that topic entirely (only named under "Ignored by topic"), so the digest
+    # stops listing its failing Renovate PRs, and its alerts and issues too.
+    # Drop the topic when it's unparked.
     topics = ["azure", "terraform", "aks", "kubernetes", "flux", "no-scan"]
     # A spoke of azure-landingzone rather than a standalone root module: the
     # resource group and identity are vended to it, so there is no `location`
