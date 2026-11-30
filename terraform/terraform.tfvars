@@ -40,7 +40,11 @@ repos = {
 
   "terraform-root-aks" = {
     description = "Private AKS cluster with Flux GitOps, VNet, Key Vault, Loki log storage and a jump box, deployed as an application landing zone spoke"
-    topics      = ["azure", "terraform", "aks", "kubernetes", "flux"]
+    # `no-scan` while parked (since 2026-11-19): repo-agent skips repos with
+    # that topic entirely (only named under "Ignored by topic"), so the digest
+    # stops listing its failing Renovate PRs, and its alerts and issues too.
+    # Drop the topic when it's unparked.
+    topics = ["azure", "terraform", "aks", "kubernetes", "flux", "no-scan"]
     # A spoke of azure-landingzone rather than a standalone root module: the
     # resource group and identity are vended to it, so there is no `location`
     # variable and the cluster's identity cannot create resource groups. It
@@ -419,8 +423,18 @@ repos = {
     #
     # This is also why the contexts throughout this file are namespaced: a
     # reusable-workflow call reports as `<caller job id> / <reusable job name>`.
+    #
+    # The go, node, dotnet and terraform contexts are _self_ci.yml's
+    # self-tests: each runs a reusable workflow against a sample under tests/,
+    # on every event with no path filter, so none sits pending. Required so a
+    # change that breaks a reusable workflow, Renovate's auto-merged ones
+    # included, can't merge (v1.41.0 added the terraform one).
     required_status_checks = [
       { context = "pre-commit / Pre-commit" },
+      { context = "go / Test" },
+      { context = "node / Test" },
+      { context = "dotnet / Test" },
+      { context = "terraform / Terraform" },
     ]
     # Runs CodeQL (_self_codeql.yml) over its GitHub Actions workflows, so new
     # high/critical alerts block merges.
