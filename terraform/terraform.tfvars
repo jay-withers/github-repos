@@ -350,7 +350,7 @@ repos = {
   }
 
   "observability" = {
-    description             = "Dashboards over the shared Log Analytics workspace (obsview, an ASP.NET Core app): deploys, health, jobs and spend for every app on the shared Container Apps environment"
+    description             = "Dashboards over the shared Log Analytics workspace (obsview, an ASP.NET Core app): deploys, health, jobs, spend and security findings for every app on the shared Container Apps environment"
     topics                  = ["azure", "container-apps", "dotnet", "observability"]
     generated_from_template = "template-repo-terraform-root"
     # A seventh tenant of azure-container-apps: its own resource group,
