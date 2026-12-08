@@ -24,12 +24,12 @@ terraform {
     # Nothing here uses it any more: the archived Azure/naming module pulled
     # it in, and its random_string resources are still in state until the
     # plan that removes the module is applied, which needs this provider to
-    # destroy them. The constraint is the module's own, so the committed lock
-    # file stays as it is (HashiCorp provider freeze). Drop it, and its lock
-    # entry, once that apply has run.
+    # destroy them. The lock keeps the version and hashes the module had
+    # (HashiCorp provider freeze). Drop it, and its lock entry, once that
+    # apply has run.
     random = {
       source  = "hashicorp/random"
-      version = ">= 3.3.2"
+      version = "~> 3.0"
     }
   }
 }
