@@ -9,10 +9,9 @@
 # several environments; this repo has exactly one deployment and one
 # terraform.tfvars, so the loop collapses to a single invocation.
 #
-# Not passing --download-external-modules: same reasoning as that repo's
-# script - Azure/naming/azurerm has no resources of its own to scan, so
-# resolving it is pure cost (checkov's own graph-building overhead) for zero
-# benefit. Expect a "Failed to download module" warning; it's harmless.
+# Not passing --download-external-modules: the configuration calls no
+# external modules, and the flag costs checkov's own graph-building time.
+# Add it if a module with resources of its own comes in.
 #
 # --skip-check CKV_GIT_1 ("repository should be private"): every repo this
 # module manages is deliberately public (repo_defaults.visibility in
