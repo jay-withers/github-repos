@@ -8,24 +8,14 @@ permissions:
   contents: read
 
 jobs:
-  # Credential-free init + validate of terraform/, via the shared workflow.
-  # The path filter and the always-reporting gate job both live in there — mark
-  # "terraform / Terraform" as the required check in the ruleset, not the bare
-  # job id, the same way ci-lint reports as "pre-commit / Pre-commit".
   terraform:
     permissions:
       contents: read
       pull-requests: read
     uses: jay-withers/workflows/.github/workflows/terraform.yml@749fac843a799004310d73bd08b6d663046ad08e # v1.42.5
 
-  # No credentialled plan on pull requests, deliberately. The only identity
-  # and token that can read everything this configuration touches are the
-  # apply ones, and those live in the main-only `apply` environment, so branch
-  # code never holds them. The real plan runs on merge (cd-terraform), lands in
-  # the terraform-pending issue, and is read there before Run workflow.
-  #
-  # `terraform-plan` stays as a context because the ruleset requires it, the
-  # same name the other Terraform repos report. Here it gates the validate.
+  # No credentialled plan on PRs: only the main-only apply identity can read
+  # everything. `terraform-plan` stays because the ruleset requires it.
   terraform-plan:
     needs: terraform
     if: always()

@@ -55,14 +55,8 @@ repos:
       - id: shellcheck
         args: [--external-sources]
 
-  # Local, not a pinned third-party repo - these are house rules/tooling
-  # specific to this repo (check-tf-standards.sh, tflint.sh, checkov.sh are
-  # all adapted from jay-withers/template-repo-terraform-root's own
-  # .pre-commit-config.yaml - see each script's header for what changed and
-  # why). tflint/checkov replace antonbabenko/pre-commit-terraform's own
-  # terraform_tflint/terraform_checkov hooks entirely, same as that repo,
-  # so linting runs with terraform.tfvars applied - var.repos/var.state_consumers
-  # have no defaults, so an unresolved plan is far less useful to lint.
+  # tflint and checkov run with terraform.tfvars applied: var.repos has no
+  # default, so linting unresolved variables is far less useful.
   - repo: local
     hooks:
       - id: check-tf-standards
@@ -102,7 +96,6 @@ repos:
           - --hook-config=--path-to-file=README.md
           - --hook-config=--add-to-existing-file=true
           - --hook-config=--create-file-if-not-exist=true
-          # Provider versions from the constraints, not .terraform.lock.hcl:
-          # read from the lock, every lock refresh rewrote the README and
-          # Renovate's lock-file maintenance PRs failed this hook.
+          # Not from the lock file: Renovate's lock-maintenance PRs can't
+          # run hooks.
           - --args=--lockfile=false

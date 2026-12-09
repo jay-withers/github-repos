@@ -1,4 +1,3 @@
-# OS / editor cruft
 .DS_Store
 Thumbs.db
 *.swp
@@ -8,17 +7,14 @@ Thumbs.db
 !.vscode/extensions.json
 !.vscode/settings.json
 
-# Environment / secrets — never commit these; gitleaks (pre-commit and CI)
-# scans every commit as a backstop.
 .env
 .env.*
 !.env.example
 
-# Logs and temp files
 *.log
 tmp/
 
-# Terraform - state is local-only and never committed (see terraform/README.md).
+# Terraform state is local-only and never committed.
 .terraform/
 *.tfstate
 *.tfstate.*

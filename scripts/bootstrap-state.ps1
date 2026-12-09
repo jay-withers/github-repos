@@ -96,21 +96,9 @@ if ($BudgetAmount -gt 0 -and $BudgetEmails.Count -eq 0) {
 
 $ErrorActionPreference = "Stop"
 
-# Runs `az`, returning its stdout (joined into one string - most calls here
-# either read one JSON document or one `-o tsv` scalar). On a non-zero exit,
-# throws with az's own stderr attached, so a failure is loud and says why -
-# see the header comment for why this exists instead of relying on
-# $ErrorActionPreference/$PSNativeCommandUseErrorActionPreference alone.
-# -AllowFailure is for a deliberate does-this-exist probe: check
-# $script:LastAzExitCode afterwards instead of treating non-zero as fatal.
-#
-# Deliberately NOT an advanced function - no [CmdletBinding()], and
-# -AllowFailure has no [Parameter()] attribute - either one would make
-# PowerShell auto-add the common parameters (-OutVariable, -ErrorAction, ...)
-# and then try to bind az's own short flags against them: `-o` (for
-# `--output`) partial-matches both -OutVariable and -OutBuffer and blows up
-# with "'o' is ambiguous" before az ever runs. Staying a simple function
-# means az's arguments land untouched in $args.
+# Runs az and throws with its stderr on a non-zero exit, unless -AllowFailure.
+# Deliberately not an advanced function: the common parameters it would add
+# make az's `-o` ambiguous ("'o' is ambiguous").
 function Invoke-Az {
     param([switch]$AllowFailure)
 
@@ -120,42 +108,25 @@ function Invoke-Az {
     $stderr = @($raw | Where-Object { $_ -is [System.Management.Automation.ErrorRecord] } | ForEach-Object { $_.ToString() })
 
     if ($script:LastAzExitCode -ne 0 -and -not $AllowFailure) {
-        # ($args | ForEach-Object { $_ }), not $args directly - a nested
-        # array argument (e.g. -Tags) renders as the literal text
-        # "System.Object[]" under a plain -join; piping it through
-        # ForEach-Object first flattens it into its actual string elements.
+        # Piped, so a nested array argument (-Tags) isn't rendered as
+        # "System.Object[]".
         $flatArgs = $args | ForEach-Object { $_ }
         throw "az $($flatArgs -join ' ') failed (exit $script:LastAzExitCode):`n$($stderr -join "`n")"
     }
     return ($stdout -join "`n")
 }
 
-# Same tag shape as azure-landingzone's resource groups (environment/owner/
-# component/managed-by - see `az group list --query "[].tags"`). `environment`
-# specifically is enforced by this subscription's "require-env-tag-dev" policy
-# assignment (any resource group missing it is denied outright); the rest are
-# just kept consistent. managed-by names this script rather than "terraform"
-# since, unlike those other resource groups, this one deliberately isn't.
+# `environment` is required by the "require-env-tag-dev" policy.
 $Tags = @("environment=dev", "owner=jay", "component=state", "managed-by=bootstrap-state.ps1")
 
-# This script bootstraps exactly one account - the "shared" state account
-# terraform/backend.tf and terraform/variables.tf's defaults point at. A
-# different account is a different copy of this script with these three
-# changed - see the header comment.
 $ResourceGroupName = "rg-tfstate-shared"
 $StorageAccountName = "sttfsharedjw"
 $Location = "westeurope"
 
-# This repo's own backend container (versions.tf). Every other consumer's
-# container is created by terraform/state.tf.
 $Container = "github-repos"
 
-# The CI apply identity. Its name must match terraform/locals.tf's
-# apply_identity_name, which actions.tf looks up. The subject is the OIDC
-# subject of this repo's `apply` environment, in GitHub's immutable form
-# (owner and repo IDs from `gh api repos/jay-withers/github-repos --jq
-# '{id, owner: .owner.id}'`). The readable repo:<owner>/<repo> form never
-# matches its tokens (AADSTS700213). Neither changes with the Azure tenant.
+# Must match terraform/locals.tf's apply_identity_name. The subject is in
+# GitHub's immutable form; the readable one fails with AADSTS700213.
 $ApplyIdentityName = "uai-github-repos-apply-dev"
 $ApplySubject = "repo:jay-withers@288264678/github-repos@1345898182:environment:apply"
 $BudgetName = "budget-subscription-monthly"
@@ -170,12 +141,8 @@ else {
     Write-Host "Resource group $ResourceGroupName already exists."
 }
 
-# 2. Storage account. No shared keys, TLS 1.2 minimum, no public blob access —
-# RBAC is the only door in, matching Loki's storage account in
-# terraform-root-aks/terraform/main.loki.tf. Public NETWORK access stays
-# enabled: GitHub-hosted runners have no static egress and there's no
-# self-hosted runner in this lab, so there is no private-networking option
-# here — AAD-only auth plus per-container RBAC is the security boundary.
+# 2. Storage account. RBAC is the only way in; public network access stays on
+# because GitHub-hosted runners have no static egress.
 $saJson = Invoke-Az storage account show --resource-group $ResourceGroupName --name $StorageAccountName -AllowFailure
 if ($LastAzExitCode -ne 0) {
     Write-Host "Creating storage account $StorageAccountName..."
@@ -194,16 +161,14 @@ else {
 }
 $sa = $saJson | ConvertFrom-Json
 
-# 3. Blob versioning + soft delete. State files are exactly the case where
-# this earns its keep — cheap (a handful of small JSON blobs), and the actual
-# defence against losing state, not account replication.
+# 3. Blob versioning + soft delete.
 Write-Host "Ensuring blob versioning and soft-delete retention on $StorageAccountName..."
 Invoke-Az storage account blob-service-properties update --resource-group $ResourceGroupName --account-name $StorageAccountName `
     --enable-versioning true --enable-delete-retention true --delete-retention-days 30 `
     --enable-restore-policy false --output none | Out-Null
 
-# 4. This repo's backend container — via the ARM-based `container-rm` command
-# group, control plane only, so ordinary Contributor is enough to create it.
+# 4. This repo's backend container, via the control plane so Contributor is
+# enough.
 $existing = Invoke-Az storage container-rm exists --storage-account $StorageAccountName --resource-group $ResourceGroupName `
     --name $Container --query exists -o tsv
 if ($existing -ne "true") {
@@ -215,9 +180,7 @@ else {
     Write-Host "Container $Container already exists."
 }
 
-# 5. Operator RBAC. Without this, `terraform init`/`apply` against this
-# backend cannot write the state blob at all — there are no keys, so this
-# grant is the only way in for the human running Terraform.
+# 5. Operator RBAC: with no keys, the only way to write the state blob.
 $scope = $sa.id
 $existingAssignments = Invoke-Az role assignment list --assignee $OperatorPrincipalId --role "Storage Blob Data Contributor" `
     --scope $scope -o json | ConvertFrom-Json
@@ -230,13 +193,9 @@ else {
     Write-Host "$OperatorPrincipalId already has Storage Blob Data Contributor on $StorageAccountName."
 }
 
-# 6. The CI apply identity and its federated credential. Effectively Owner,
-# which makes it the exception to "keep grants targeted": github-repos creates
-# every other pipeline identity's grants, including Role Based Access Control
-# Administrator and a custom role at subscription scope, and that takes
-# Contributor plus User Access Administrator. What keeps it to merged code:
-# the credential trusts only the `apply` environment, which github-repos
-# restricts to main.
+# 6. The CI apply identity. Effectively Owner, since it creates every other
+# pipeline's grants; its credential trusts only the main-only `apply`
+# environment.
 $idJson = Invoke-Az identity show --resource-group $ResourceGroupName --name $ApplyIdentityName -AllowFailure
 if ($LastAzExitCode -ne 0) {
     Write-Host "Creating identity $ApplyIdentityName..."
@@ -262,15 +221,14 @@ else {
     Write-Host "Federated credential github-repos-apply is current."
 }
 
-# 7. Its grants. principal-type is always given: without it the CLI looks the
-# principal up in Entra, which fails intermittently on a just-created identity.
+# 7. Its grants. principal-type is always given: looking a just-created
+# identity up in Entra fails intermittently.
 $subscriptionScope = "/subscriptions/$(Invoke-Az account show --query id -o tsv)"
 $containerScope = "$($sa.id)/blobServices/default/containers/$Container"
 $grants = @(
     @{ Role = "Contributor"; Scope = $subscriptionScope },
     @{ Role = "User Access Administrator"; Scope = $subscriptionScope },
-    # Owner and User Access Administrator grant no blob data access, and the
-    # account has shared keys off. Its own container only.
+    # Owner grants no blob data access, and shared keys are off.
     @{ Role = "Storage Blob Data Contributor"; Scope = $containerScope }
 )
 foreach ($grant in $grants) {
@@ -287,10 +245,8 @@ foreach ($grant in $grants) {
     }
 }
 
-# 8. Optional subscription budget, through the REST API: `az consumption
-# budget` can't set notifications. A budget only notifies; nothing in Azure
-# stops spend. An existing budget keeps its start date, because the API
-# refuses to move it.
+# 8. Optional budget, via REST: `az consumption budget` can't set
+# notifications. The API refuses to move an existing budget's start date.
 if ($BudgetAmount -gt 0) {
     $budgetUrl = "https://management.azure.com$subscriptionScope/providers/Microsoft.Consumption/budgets/$($BudgetName)?api-version=2023-05-01"
     $existingBudget = Invoke-Az rest --method get --url $budgetUrl -AllowFailure

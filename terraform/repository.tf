@@ -12,11 +12,8 @@ resource "github_repository" "this" {
 
   visibility = local.repo_defaults.visibility
 
-  # True for repos meant to be cloned from, e.g. template-repo-base.
   is_template = startswith(each.key, "template-repo-")
 
-  # Set only for a repo generated from another - see generated_from_template
-  # in variables.tf.
   dynamic "template" {
     for_each = each.value.generated_from_template != null ? [each.value.generated_from_template] : []
     content {
@@ -34,8 +31,7 @@ resource "github_repository" "this" {
   squash_merge_commit_title   = local.repo_defaults.squash_merge_commit_title
   squash_merge_commit_message = local.repo_defaults.squash_merge_commit_message
 
-  # No advanced_security block: GitHub rejects setting it on a public repo,
-  # where it's always on.
+  # No advanced_security block: GitHub rejects it on a public repo.
   security_and_analysis {
     secret_scanning {
       status = local.repo_defaults.secret_scanning
@@ -47,23 +43,16 @@ resource "github_repository" "this" {
 
   lifecycle {
     ignore_changes = [
-      # GitHub reports which template (if any) a repo was created from
-      # forever, and the provider reads that back into this block on every
-      # refresh even though it's create-time-only and unrelated to any
-      # setting we manage - without this, every repo with template lineage
-      # (e.g. terraform-root-aks, created from template-repo-terraform-root)
-      # would show a permanent "remove template" diff.
+      # Create-time only, but read back on every refresh: a permanent diff
+      # on every repo made from a template.
       template,
-      # Undeclared (see local.repo_defaults), but GitHub still reports it on
-      # some older repos (dev-containers, git-demo) and not on the rest, so
-      # either way it would show as a diff on some repo.
+      # Undeclared, but GitHub still reports it on some older repos.
       security_and_analysis[0].secret_scanning_non_provider_patterns,
     ]
   }
 }
 
-# Dependabot alerts only - update PRs stay with Renovate, whose security
-# updates read these alerts and are blind to CVEs without them.
+# Renovate's security updates are blind to CVEs without these alerts.
 resource "github_repository_vulnerability_alerts" "this" {
   for_each = github_repository.this
 
@@ -71,20 +60,9 @@ resource "github_repository_vulnerability_alerts" "this" {
   enabled    = true
 }
 
-# Private vulnerability reporting: a "Report a vulnerability" button on each
-# repo's Security tab, so someone who finds a hole can tell the owner in a
-# private draft advisory instead of a public issue. These repos are public and
-# several front live apps.
-#
-# The integrations/github provider has no resource or attribute for it (6.x
-# exposes only the security_and_analysis secret-scanning settings), so this
-# calls the REST endpoint on apply. PUT is idempotent, and terraform_data
-# re-runs it for a new repository, or a renamed one. It goes through `gh api`
-# rather than curl so it authenticates exactly as the provider does:
-# GITHUB_TOKEN when set, otherwise the `gh auth login` session. A bare curl
-# with $GITHUB_TOKEN sent no token at all for anyone relying on the login,
-# and every call failed 401. Needs admin on the repos. Turning reporting off
-# again is a manual `DELETE` on the same endpoint.
+# The provider has no resource for private vulnerability reporting. `gh api`,
+# not curl, so it authenticates exactly as the provider does. Turning it off
+# is a manual DELETE.
 resource "terraform_data" "private_vulnerability_reporting" {
   for_each = github_repository.this
 
@@ -95,12 +73,8 @@ resource "terraform_data" "private_vulnerability_reporting" {
   }
 }
 
-# gym-log was renamed to health (terraform.tfvars). With these the provider
-# renames the repo in place; without them it would destroy gym-log and create
-# an empty health. They keep the history in state, but resources whose
-# `repository` is ForceNew (the alerts, the ruleset and the `dev` environment
-# with its variables) are still recreated on the new name in the same apply,
-# and private vulnerability reporting re-runs on the new full_name.
+# gym-log was renamed to health; without these the provider would destroy it
+# and create an empty health.
 moved {
   from = github_repository.this["gym-log"]
   to   = github_repository.this["health"]

@@ -1,7 +1,4 @@
 locals {
-  # Repository-level settings every managed repo is normalized to, taken from
-  # the live configuration of jay-withers/terraform-root-aks - the one repo
-  # that already had these set by hand. See CLAUDE.md.
   repo_defaults = {
     has_issues      = true
     has_projects    = true
@@ -19,29 +16,14 @@ locals {
     squash_merge_commit_title   = "COMMIT_OR_PR_TITLE"
     squash_merge_commit_message = "COMMIT_MESSAGES"
 
-    # Secret scanning, free on public repos. Scanning and push protection were
-    # already on live but unmanaged; declaring them means a repo created here
-    # can't start without them, and a plan shows anyone switching them off.
-    #
-    # Non-provider patterns (generic secrets: private keys, connection strings)
-    # aren't declared at all. GitHub doesn't offer them on user-owned repos and
-    # leaves the field out of most reads, so declaring any value, "disabled"
-    # included, is a diff on every plan (github-repos#106, #109). repository.tf
-    # ignores it for the few repos that still report it. Add it back if
-    # the account moves to an org. Validity checks and AI detection aren't here
-    # either: the provider has no field for the first, and the second is paid.
+    # Non-provider patterns aren't declared: GitHub doesn't offer them on
+    # user-owned repos, so any value is a diff on every plan.
     secret_scanning                 = "enabled"
     secret_scanning_push_protection = "enabled"
   }
 
-  # "Protect main" ruleset shape, likewise taken from terraform-root-aks.
-  #
-  # NOTE: the live ruleset also has require_extra_approval_for_unattributed_changes
-  # = true, a newer GitHub PR-rule field the integrations/github provider does
-  # not yet expose (checked against the resource schema at authoring time).
-  # It's simply absent from this resource's config below rather than pinned to
-  # false - Terraform never reads or writes it, so it's left exactly as
-  # GitHub set it and won't show up as drift.
+  # The live ruleset's require_extra_approval_for_unattributed_changes isn't
+  # exposed by the provider, so it's left as GitHub set it.
   ruleset_defaults = {
     allowed_merge_methods             = ["squash"]
     required_approving_review_count   = 0
@@ -51,48 +33,26 @@ locals {
     required_review_thread_resolution = true
   }
 
-  # What a new CodeQL alert has to be to block a merge, on repos with
-  # code_scanning = true. high_or_higher is where injection, path traversal
-  # and SSRF land; medium and below still show on the pull request and in the
-  # Security tab, but would block on too many judgement calls to be a gate.
-  # `errors` is the same idea for CodeQL's non-security (quality) results.
+  # Medium and below would block on too many judgement calls to be a gate.
   code_scanning_thresholds = {
     security_alerts = "high_or_higher"
     alerts          = "errors"
   }
 
-  # Bypass actors on every ruleset: the repo Admin role, and the Renovate
-  # GitHub App (id from `gh api apps/renovate --jq .id`). Both `always`. GitHub
-  # only honours bypass_actors on organization-owned repos - jay-withers is a
-  # User account, so this is currently inert here, but declaring it keeps this
-  # repo's ruleset identical in shape to every other repo's, and it starts
-  # working for free if the account ever moves to an org. See CLAUDE.md.
+  # Inert on a user-owned account (GitHub honours bypass_actors only for
+  # orgs), but kept so it works if the account moves to one.
   admin_role_id   = 5
   renovate_app_id = 2740
 
-  # The GitHub environment every consumer's CI (plan) and CD (apply) jobs run
-  # in. Declaring `environment:` makes a job's OIDC subject the environment
-  # rather than the ref, so one federated credential covers both, and the
-  # Azure login variables live on the environment rather than the repo. A
-  # second environment (prod) would need its own identity anyway, so this is
-  # a single value, not a list.
+  # One environment for plan and apply, so one federated credential covers both.
   state_environment = "dev"
 
-  # This repo's own applies run in a second environment, restricted to main,
-  # as an identity scripts/bootstrap-state.ps1 creates and grants
-  # (Contributor + User Access Administrator on the subscription). Pull
-  # request plans stay in state_environment as this repo's ordinary consumer
-  # identity, so branch code never holds those rights.
+  # Main only, so branch code never holds subscription-wide rights.
   apply_environment   = "apply"
   apply_identity_name = "uai-github-repos-apply-${local.state_environment}"
 
-  # Federated credential names must be unique per identity and cannot contain
-  # the ":" and "/" that appear in a subject, so the map key supplies the name
-  # and the value supplies the subject. The key is never parsed back apart
-  # anywhere, so a plain "-" join (not "--") is fine even though both halves
-  # can themselves contain hyphens.
-  # One entry per consumer and resource group it deploys into, keyed
-  # "<consumer>-<resource group>" for the same reason as above.
+  # Credential names can't contain ":" or "/", so the key is the name and the
+  # value the subject. Keys are never parsed back apart.
   deploy_resource_groups = merge([
     for key, c in var.state_consumers : {
       for rg in c.deploy_resource_groups : "${key}-${rg}" => {
@@ -103,8 +63,6 @@ locals {
     }
   ]...)
 
-  # Split by who owns the group (`create_resource_groups`), then joined back
-  # into one id per entry so the grants in deploy.tf don't care which.
   created_resource_groups   = { for k, v in local.deploy_resource_groups : k => v if v.create }
   looked_up_resource_groups = { for k, v in local.deploy_resource_groups : k => v if !v.create }
 
@@ -114,15 +72,9 @@ locals {
   )
 
   # Microsoft's "Allow most roles, but don't allow others to assign roles"
-  # example, verbatim apart from whitespace: any role may be assigned or
-  # removed except Owner, RBAC Administrator and User Access Administrator, in
-  # that GUID order (built-in role IDs, the same in every tenant). Both halves
-  # are needed: `write` is checked against the request, `delete` against the
-  # existing assignment, so neither granting nor removing an admin role works.
-  # Microsoft's caveat: a custom role carrying roleAssignments/write would get
-  # through. The pipeline can't create one (Contributor excludes
-  # Microsoft.Authorization/*/Write), and this repo's only custom role
-  # (deploy.tf) carries read and join.
+  # example: anything but Owner, RBAC Administrator and User Access
+  # Administrator. `write` is checked on the request and `delete` on the
+  # existing assignment, so both halves are needed.
   privileged_role_ids  = "8e3af657-a8ff-443c-a75c-2fe8c4bcb635, f58310d9-a9f6-439a-9e8d-f62e7b41a168, 18d7d88d-d35e-4fb5-a5c3-7773c20a72d9"
   rbac_admin_condition = <<-EOT
     (
@@ -152,8 +104,6 @@ locals {
 
   pipeline_event_repos = toset([for key, p in var.pipeline_environments : key if p.send_events])
 
-  # One entry per pipeline environment and variable, keyed
-  # "<repo>-<variable>", the same shape as state_github_variables.
   pipeline_github_variables = merge([
     for key, p in var.pipeline_environments : {
       for name, value in merge(
@@ -189,12 +139,8 @@ locals {
     }
   ]...)
 
-  # The default subject uses GitHub's immutable form,
-  # repo:<owner>@<owner id>/<repo>@<repo id>, which every consumer's token
-  # carries (`use_immutable_subject` in
-  # `gh api repos/<owner>/<repo>/actions/oidc/customization/sub`). The
-  # readable repo:<owner>/<repo> form never matches such a token, and Entra
-  # rejects the login with AADSTS700213.
+  # Every consumer's token carries the immutable subject form; the readable
+  # repo:<owner>/<repo> form fails with AADSTS700213.
   state_federated_credentials = merge([
     for key, c in var.state_consumers : {
       for name, subject in coalesce(c.federated_subjects, {
@@ -213,10 +159,6 @@ locals {
     }
   ]...)
 
-  # The environment variables a consumer's workflow logs in to Azure with -
-  # one entry per consumer and variable, keyed "<consumer>-<variable>" for the
-  # same reason as above. None of these are secret, so they're Actions
-  # variables (vars.*), not secrets.
   state_github_variables = merge([
     for key, c in var.state_consumers : {
       for name, value in {
@@ -231,9 +173,8 @@ locals {
     }
   ]...)
 
-  # Where a consumer with `send_events` posts its rows. Kept apart from the
-  # Azure login variables above so that a consumer without it never needs the
-  # platform's rule to exist at plan time.
+  # Apart from the login variables, so a consumer without `send_events` never
+  # needs the platform's rule at plan time.
   events_github_variables = merge([
     for key in local.event_consumers : {
       for name, value in {
@@ -247,12 +188,8 @@ locals {
     }
   ]...)
 
-  # The operator's identifiers, under the variable names the consumers'
-  # roots declare, for every consumer that applies from its own pipeline.
-  # jay-withers/workflows' terraform-deploy.yml (v1.20.0+) exports TF_VAR_*
-  # variables to Terraform, which ignores any a root doesn't declare, so one
-  # set covers them all. Lists and objects are JSON, which Terraform accepts
-  # as HCL.
+  # Terraform ignores TF_VAR_* a root doesn't declare, so one set covers every
+  # consumer.
   operator_variables = {
     TF_VAR_KEY_VAULT_ADMINISTRATOR_OBJECT_IDS = jsonencode([var.operator.object_id])
     TF_VAR_ADMINISTRATOR_OBJECT_ID            = var.operator.object_id

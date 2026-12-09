@@ -13,20 +13,12 @@ terraform {
       source  = "integrations/github"
       version = "~> 6.0"
     }
-    # Used only by data.tf/identities.tf/state.tf, for the "shared" Terraform
-    # state storage account this repo creates access to (not the account
-    # itself — see scripts/bootstrap-state.ps1). Every other resource here is
-    # GitHub, not Azure.
     azurerm = {
       source  = "hashicorp/azurerm"
       version = "~> 4.0"
     }
-    # Nothing here uses it any more: the archived Azure/naming module pulled
-    # it in, and its random_string resources are still in state until the
-    # plan that removes the module is applied, which needs this provider to
-    # destroy them. The lock keeps the version and hashes the module had
-    # (HashiCorp provider freeze). Drop it, and its lock entry, once that
-    # apply has run.
+    # Unused; kept until the apply that destroys the orphaned random_string
+    # resources has run, then remove it and its lock entry.
     random = {
       source  = "hashicorp/random"
       version = "~> 3.0"
@@ -34,17 +26,11 @@ terraform {
   }
 }
 
-# Token comes from the GITHUB_TOKEN env var (the provider's default) - never
-# hardcode it here. Locally that's a personal PAT with admin rights on every
-# repo below; in CI it's the TF_GITHUB_TOKEN secret on the job's GitHub
-# environment, `apply`, an admin PAT. See
-# terraform/README.md for how to create and scope it.
 provider "github" {
   owner = "jay-withers"
 }
 
-# Subscription comes from ARM_SUBSCRIPTION_ID in the environment — azurerm
-# 4.x requires it explicitly, it does not infer it from the az CLI context.
+# azurerm 4.x needs ARM_SUBSCRIPTION_ID; it doesn't infer it from az.
 provider "azurerm" {
   features {}
 }

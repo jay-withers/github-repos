@@ -1,25 +1,10 @@
 name: manual-remove-lock
 
-# Removes one CanNotDelete management lock from a consumer's resource group,
-# when a store of record really has to go or be replaced. Run by hand only
-# (Actions -> manual-remove-lock -> Run workflow).
-#
-# Why here: consumer pipelines hold the Resource Lock Creator role
-# (terraform/deploy.tf) - they can create a lock but never delete one, since
-# every PR's CI runs as the same identity. Deleting needs
-# Microsoft.Authorization/locks/delete, which uai-github-repos-apply-dev
-# already has through User Access Administrator. So this runs in `apply`,
-# which only main can deploy to, like cd-terraform. No new identity or grant.
-#
-# Guard rails:
-# - Only the groups var.state_consumers lists in deploy_resource_groups
-#   (read from main's terraform.tfvars), so platform locks such as the
-#   bootstrap state accounts' stay out of reach.
-# - Exactly one lock of that name in the group, or nothing is deleted.
-# - `dry-run` (the default) lists what would be removed and stops.
-#
-# After removing a lock, also drop its azurerm_management_lock from the
-# consumer's Terraform. Otherwise the next plan recreates it.
+# Consumer pipelines can create locks but never delete them; this runs as the
+# apply identity, main only. Only groups in var.state_consumers'
+# deploy_resource_groups, exactly one matching lock, and dry-run by default.
+# Afterwards drop the lock from the consumer's Terraform, or the next plan
+# recreates it.
 on:
   workflow_dispatch:
     inputs:
@@ -87,8 +72,6 @@ jobs:
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
 
-      # `az lock list -g` returns the group's own locks and every lock on a
-      # resource inside it.
       - name: Remove the lock
         run: |
           ids=$(az lock list --resource-group "$RESOURCE_GROUP" \
