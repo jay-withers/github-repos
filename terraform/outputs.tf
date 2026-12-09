@@ -3,7 +3,6 @@ output "repository_urls" {
   value       = { for name, repo in github_repository.this : name => repo.html_url }
 }
 
-# The values a consumer's own backend.tf needs. None of these are secret.
 output "state_backend_config" {
   description = "Per consumer: the azurerm backend block values for its own backend.tf."
 
@@ -17,8 +16,6 @@ output "state_backend_config" {
   }
 }
 
-# The three values a consumer's GitHub Actions workflow needs - mirrors
-# azure-landingzone's landingzones/bootstrap github_secrets output.
 output "state_github_secrets" {
   description = "Environment variables set on each state consumer's dev environment by actions.tf."
 

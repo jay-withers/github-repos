@@ -35,11 +35,7 @@ resource "github_repository_ruleset" "main" {
       required_review_thread_resolution = local.ruleset_defaults.required_review_thread_resolution
     }
 
-    # The whole block, not just required_check inside it, has to be
-    # conditional: the provider's schema requires at least one required_check
-    # when required_status_checks is present at all, so a repo with none
-    # (required_status_checks = [] in terraform.tfvars) needs this block
-    # omitted entirely rather than emitted empty.
+    # The provider requires at least one required_check if the block exists.
     dynamic "required_status_checks" {
       for_each = length(each.value.required_status_checks) > 0 ? [each.value.required_status_checks] : []
       content {
@@ -55,10 +51,7 @@ resource "github_repository_ruleset" "main" {
       }
     }
 
-    # Code scanning merge protection: a pull request that introduces a CodeQL
-    # alert at or above local.code_scanning_thresholds cannot merge. Conditional
-    # for the same reason as required_status_checks above, and because the
-    # rule needs CodeQL results to exist — see var.repos' code_scanning.
+    # Needs CodeQL results to exist; see var.repos' code_scanning.
     dynamic "required_code_scanning" {
       for_each = each.value.code_scanning ? [true] : []
       content {
@@ -73,11 +66,8 @@ resource "github_repository_ruleset" "main" {
 
   lifecycle {
     ignore_changes = [
-      # GitHub accepts bypass_actors on a User-owned repo's ruleset but
-      # silently drops them (see CLAUDE.md's GitHub repo settings), so the
-      # provider reads back none and every plan shows them being re-added to
-      # every repo. They're still sent on create, so they take effect if the
-      # account ever moves to an org - drop this then.
+      # GitHub silently drops bypass_actors on a user-owned repo, so every plan
+      # would re-add them. Drop this if the account moves to an org.
       bypass_actors,
     ]
   }
