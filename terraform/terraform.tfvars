@@ -358,9 +358,9 @@ pipeline_environments = {
   }
 
   # The same `dev` environment state_consumers["gym-log"] creates, so health's
-  # pipeline holds Azure and GCP variables until the move ends. When gym-log
-  # goes, its environment needs a `removed` block with destroy = false, or the
-  # destroy deletes these variables too.
+  # pipeline holds Azure and GCP variables until the move ends. Dropping either
+  # entry destroys the shared environment, and the other's variables with it:
+  # first `terraform state rm` the dropped entry's environment.
   "health" = {
     environment = "dev"
     gcp = {
