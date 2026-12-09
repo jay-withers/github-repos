@@ -356,6 +356,18 @@ pipeline_environments = {
     }
     main_only = true
   }
+
+  # The same `dev` environment state_consumers["gym-log"] creates, so health's
+  # pipeline holds Azure and GCP variables until the move ends. When gym-log
+  # goes, its environment needs a `removed` block with destroy = false, or the
+  # destroy deletes these variables too.
+  "health" = {
+    environment = "dev"
+    gcp = {
+      workload_identity_provider = "projects/729113118420/locations/global/workloadIdentityPools/github/providers/github-actions"
+      service_account            = "health-deploy@jaywithers-health-dev.iam.gserviceaccount.com"
+    }
+  }
 }
 
 state_consumers = {
