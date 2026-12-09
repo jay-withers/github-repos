@@ -356,6 +356,18 @@ pipeline_environments = {
     }
     main_only = true
   }
+
+  # The same `dev` environment state_consumers["gym-log"] creates, so health's
+  # pipeline holds Azure and GCP variables until the move ends. Dropping either
+  # entry destroys the shared environment, and the other's variables with it:
+  # first `terraform state rm` the dropped entry's environment.
+  "health" = {
+    environment = "dev"
+    gcp = {
+      workload_identity_provider = "projects/729113118420/locations/global/workloadIdentityPools/github/providers/github-actions"
+      service_account            = "health-deploy@jaywithers-health-dev.iam.gserviceaccount.com"
+    }
+  }
 }
 
 state_consumers = {
