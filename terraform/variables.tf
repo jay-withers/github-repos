@@ -106,7 +106,7 @@ variable "pipeline_environments" {
     component), the identities its landingzones component vends to spokes,
     and Google Cloud identities (gcp-landingzone's). Keyed by repo name,
     which must also be in var.repos. A repo moving cloud can be both, with
-    the same environment name: health is, from Azure to GCP.
+    the same environment name.
 
     Exactly one of `identity` or `gcp`. `identity` names the existing Azure
     user-assigned identity, looked up by data source to set AZURE_CLIENT_ID;

@@ -116,12 +116,11 @@ repos = {
     code_scanning = true
   }
 
-  # Its Azure names and state_consumers key keep `gymlog`/`gym-log`.
   "health" = {
-    description = "Health tracker: a twice-weekly full-body training log with progression suggestions, Garmin activity sync and weekly insights, on the shared Container Apps environment"
-    topics      = ["azure", "python", "fastapi", "container-apps"]
-    # A tenant of azure-container-apps with ingress. Its storage account holds
-    # training history nothing reconstructs, hence `prevent_destroy`.
+    description = "Health tracker: a twice-weekly full-body training log with progression suggestions, Garmin activity sync and weekly insights, on Google Cloud Run"
+    topics      = ["gcp", "cloud-run", "python", "fastapi"]
+    # On Google Cloud, so not a platform tenant. Its log bucket holds training
+    # history nothing reconstructs.
     required_status_checks = [
       { context = "pre-commit / Pre-commit" },
       { context = "test / Test" },
@@ -136,7 +135,7 @@ repos = {
     description             = "Personal finance tracker, on the shared Container Apps environment"
     topics                  = ["azure", "container-apps", "finance"]
     generated_from_template = "template-repo-terraform-root"
-    # A tenant of azure-container-apps, same shape as health.
+    # A tenant of azure-container-apps.
     required_status_checks = [
       { context = "pre-commit / Pre-commit" },
       { context = "test / Test" },
@@ -151,7 +150,7 @@ repos = {
     description             = "Career profile, LinkedIn-export import, job-opportunity aggregation and market/advancement insights, on the shared Container Apps environment"
     topics                  = ["azure", "python", "fastapi", "container-apps"]
     generated_from_template = "template-repo-terraform-root"
-    # A tenant of azure-container-apps, same shape as health.
+    # A tenant of azure-container-apps, same shape as finances.
     required_status_checks = [
       { context = "pre-commit / Pre-commit" },
       { context = "test / Test" },
@@ -357,12 +356,9 @@ pipeline_environments = {
     main_only = true
   }
 
-  # The same `dev` environment state_consumers["gym-log"] creates, so health's
-  # pipeline holds Azure and GCP variables until the move ends. Dropping either
-  # entry destroys the shared environment, and the other's variables with it:
-  # first `terraform state rm` the dropped entry's environment.
   "health" = {
-    environment = "dev"
+    environment        = "dev"
+    operator_variables = true
     gcp = {
       workload_identity_provider = "projects/729113118420/locations/global/workloadIdentityPools/github/providers/github-actions"
       service_account            = "health-deploy@jaywithers-health-dev.iam.gserviceaccount.com"
@@ -389,18 +385,6 @@ state_consumers = {
     github_repo            = "jay-withers/repo-agent"
     send_events            = true
     deploy_resource_groups = ["rg-repoagent-dev"]
-    create_resource_groups = true
-    join_container_app_environments = [
-      { resource_group = "rg-platform-dev", name = "cae-platform-dev" },
-    ]
-  }
-
-  # The key stays "gym-log": it names the state container and deploy identity,
-  # and renaming it would replace both.
-  "gym-log" = {
-    github_repo            = "jay-withers/health"
-    send_events            = true
-    deploy_resource_groups = ["rg-gymlog-dev"]
     create_resource_groups = true
     join_container_app_environments = [
       { resource_group = "rg-platform-dev", name = "cae-platform-dev" },

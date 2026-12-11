@@ -100,3 +100,34 @@ resource "github_actions_environment_variable" "pipeline" {
   variable_name = each.value.name
   value         = each.value.value
 }
+
+# health left Azure. Its `dev` environment is also pipeline_environments' one, so
+# the old address is forgotten rather than destroyed, and the operator variables
+# move across. Delete these once applied.
+moved {
+  from = github_repository_environment.state["gym-log"]
+  to   = github_repository_environment.retired_health
+}
+
+removed {
+  from = github_repository_environment.retired_health
+
+  lifecycle {
+    destroy = false
+  }
+}
+
+moved {
+  from = github_actions_environment_variable.operator["gym-log-TF_VAR_KEY_VAULT_ADMINISTRATOR_OBJECT_IDS"]
+  to   = github_actions_environment_variable.pipeline["health-TF_VAR_KEY_VAULT_ADMINISTRATOR_OBJECT_IDS"]
+}
+
+moved {
+  from = github_actions_environment_variable.operator["gym-log-TF_VAR_ADMINISTRATOR_OBJECT_ID"]
+  to   = github_actions_environment_variable.pipeline["health-TF_VAR_ADMINISTRATOR_OBJECT_ID"]
+}
+
+moved {
+  from = github_actions_environment_variable.operator["gym-log-TF_VAR_ALERT_EMAIL_ADDRESS"]
+  to   = github_actions_environment_variable.pipeline["health-TF_VAR_ALERT_EMAIL_ADDRESS"]
+}
