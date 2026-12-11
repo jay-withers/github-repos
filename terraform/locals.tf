@@ -115,6 +115,7 @@ locals {
         p.gcp != null ? merge(
           { GCP_WORKLOAD_IDENTITY_PROVIDER = p.gcp.workload_identity_provider },
           p.gcp.service_account != null ? { GCP_SERVICE_ACCOUNT = p.gcp.service_account } : {},
+          p.gcp.events_project != null ? { GCP_EVENTS_PROJECT = p.gcp.events_project } : {},
         ) : {},
         p.send_events ? {
           EVENTS_INGESTION_ENDPOINT = data.azurerm_monitor_data_collection_endpoint.events[0].logs_ingestion_endpoint

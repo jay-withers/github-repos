@@ -112,7 +112,8 @@ variable "pipeline_environments" {
     user-assigned identity, looked up by data source to set AZURE_CLIENT_ID;
     nothing here creates or grants it beyond `send_events`. `gcp` sets
     GCP_WORKLOAD_IDENTITY_PROVIDER (the provider's full name) and, if given,
-    GCP_SERVICE_ACCOUNT, for jay-withers/workflows' `cloud: gcp` (v1.32.0+).
+    GCP_SERVICE_ACCOUNT, for jay-withers/workflows' `cloud: gcp` (v1.32.0+);
+    `events_project` sets GCP_EVENTS_PROJECT, where its deploys are recorded.
     They're literals: gcp-landingzone's bootstrap creates both, and this repo
     has no Google access. `main_only` restricts deployments to main, for an
     environment whose identity can apply. `send_events` grants Monitoring
@@ -132,6 +133,7 @@ variable "pipeline_environments" {
     gcp = optional(object({
       workload_identity_provider = string
       service_account            = optional(string)
+      events_project             = optional(string)
     }))
     main_only          = optional(bool, false)
     send_events        = optional(bool, false)
