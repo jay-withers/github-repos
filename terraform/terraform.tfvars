@@ -131,6 +131,22 @@ repos = {
     code_scanning = true
   }
 
+  "gcp-observability" = {
+    description             = "Dashboards for the Google Cloud apps: deploys, jobs, errors, requests, costs and security findings, from a central log bucket, on Cloud Run"
+    topics                  = ["gcp", "cloud-run", "observability", "python", "fastapi"]
+    generated_from_template = "template-repo-base"
+    # obsview's Google counterpart, with no Azure dependency, so it still works
+    # in an Azure outage.
+    required_status_checks = [
+      { context = "pre-commit / Pre-commit" },
+      { context = "test / Test" },
+      { context = "terraform / Terraform" },
+      { context = "terraform-plan" },
+      { context = "container-build" },
+    ]
+    code_scanning = true
+  }
+
   "finances" = {
     description             = "Personal finance tracker, on the shared Container Apps environment"
     topics                  = ["azure", "container-apps", "finance"]
@@ -362,6 +378,14 @@ pipeline_environments = {
     gcp = {
       workload_identity_provider = "projects/729113118420/locations/global/workloadIdentityPools/github/providers/github-actions"
       service_account            = "health-deploy@jaywithers-health-dev.iam.gserviceaccount.com"
+    }
+  }
+
+  "gcp-observability" = {
+    environment = "dev"
+    gcp = {
+      workload_identity_provider = "projects/729113118420/locations/global/workloadIdentityPools/github/providers/github-actions"
+      service_account            = "observability-deploy@jaywithers-observability-dev.iam.gserviceaccount.com"
     }
   }
 }
