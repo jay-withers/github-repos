@@ -378,6 +378,7 @@ pipeline_environments = {
     gcp = {
       workload_identity_provider = "projects/729113118420/locations/global/workloadIdentityPools/github/providers/github-actions"
       service_account            = "health-deploy@jaywithers-health-dev.iam.gserviceaccount.com"
+      events_project             = "jaywithers-observability-dev"
     }
   }
 
@@ -386,6 +387,7 @@ pipeline_environments = {
     gcp = {
       workload_identity_provider = "projects/729113118420/locations/global/workloadIdentityPools/github/providers/github-actions"
       service_account            = "observability-deploy@jaywithers-observability-dev.iam.gserviceaccount.com"
+      events_project             = "jaywithers-observability-dev"
     }
   }
 }
