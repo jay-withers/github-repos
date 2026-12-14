@@ -1,5 +1,5 @@
 [tools]
-python = "3.15.2"
+python = "3.15.3"
 pre-commit = "4.7.0"
 # actionlint silently skips run: blocks without shellcheck.
 shellcheck = "0.12.0"
