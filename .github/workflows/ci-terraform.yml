@@ -12,7 +12,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: read
-    uses: jay-withers/workflows/.github/workflows/terraform.yml@4053d7b7397cb1cd938f29525aec92b5001dc9ab # v1.45.0
+    uses: jay-withers/workflows/.github/workflows/terraform.yml@7c91e49b876ad0eedc8c2870b5a5865bf425bc8e # v1.45.5
 
   # No credentialled plan on PRs: only the main-only apply identity can read
   # everything. `terraform-plan` stays because the ruleset requires it.
