@@ -72,7 +72,7 @@ repos = {
     topics                  = ["gcp", "terraform", "landing-zone"]
     generated_from_template = "template-repo-terraform-root"
     # The GCP counterpart of azure-landingzone; must be applied before any repo
-    # deploys to GCP. Its state is in its own bucket, not sttfsharedjw, so no
+    # deploys to GCP. Its state is in its own bucket, not sttfsharedjw2, so no
     # state_consumers entry, and like azure-landingzone no PR plan.
     required_status_checks = [
       { context = "pre-commit / Pre-commit" },
