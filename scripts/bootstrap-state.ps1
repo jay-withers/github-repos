@@ -120,8 +120,8 @@ function Invoke-Az {
 $Tags = @("environment=dev", "owner=jay", "component=state", "managed-by=bootstrap-state.ps1")
 
 $ResourceGroupName = "rg-tfstate-shared"
-$StorageAccountName = "sttfsharedjw"
-$Location = "westeurope"
+$StorageAccountName = "sttfsharedjw2"
+$Location = "northeurope"
 
 $Container = "github-repos"
 

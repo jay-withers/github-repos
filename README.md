@@ -20,7 +20,7 @@ what each resource does, state, and auth.
   `locals.tf`; only the description, topics and required checks differ per
   repo, in `var.repos`.
 - **Terraform state for the other repos** (`state.tf`, `identities.tf`): one
-  container in `sttfsharedjw` and one container-scoped identity per entry in
+  container in `sttfsharedjw2` and one container-scoped identity per entry in
   `var.state_consumers`, federated to that repo's `dev` environment.
 - **Deploy permissions** (`deploy.tf`): for repos whose pipeline applies,
   Contributor on their resource groups (optionally created here), conditioned
@@ -79,7 +79,7 @@ make bootstrap   # create/update the shared state account and the apply identity
 
 `make apply` locally is for when an apply has broken the `apply` environment
 or its identity, or a required check nothing reports. `make bootstrap` runs
-`scripts/bootstrap-state.ps1`, which creates the `sttfsharedjw` state
+`scripts/bootstrap-state.ps1`, which creates the `sttfsharedjw2` state
 account, this repo's own container and the `uai-github-repos-apply-dev`
 identity outside Terraform; see its header comment.
 

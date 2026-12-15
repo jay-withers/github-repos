@@ -17,7 +17,7 @@ variable "repos" {
 variable "location" {
   description = "Azure region for the identities this repo creates. See identities.tf."
   type        = string
-  default     = "westeurope"
+  default     = "northeurope"
 }
 
 variable "deploy_location" {
@@ -35,7 +35,7 @@ variable "resource_group_name" {
 variable "storage_account_name" {
   description = "The shared state storage account. Created by scripts/bootstrap-state.ps1, not Terraform - must match that script's hardcoded $StorageAccountName. Changing this means changing the script and re-running it first."
   type        = string
-  default     = "sttfsharedjw"
+  default     = "sttfsharedjw2"
 }
 
 variable "state_consumers" {
