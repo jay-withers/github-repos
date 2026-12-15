@@ -390,6 +390,19 @@ pipeline_environments = {
       events_project             = "jaywithers-observability-dev"
     }
   }
+
+  # The same `dev` environment state_consumers["finances"] creates, so finances
+  # holds Azure and GCP variables until the move ends. Dropping either entry
+  # destroys the shared environment, and the other's variables with it: first
+  # `terraform state rm` the dropped entry's environment.
+  "finances" = {
+    environment = "dev"
+    gcp = {
+      workload_identity_provider = "projects/729113118420/locations/global/workloadIdentityPools/github/providers/github-actions"
+      service_account            = "finances-deploy@jaywithers-finances-dev.iam.gserviceaccount.com"
+      events_project             = "jaywithers-observability-dev"
+    }
+  }
 }
 
 state_consumers = {
