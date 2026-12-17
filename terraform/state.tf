@@ -30,6 +30,20 @@ resource "azurerm_storage_container" "consumer" {
   }
 }
 
+# Forgotten, not deleted: deleting a container deletes any state in it.
+moved {
+  from = azurerm_storage_container.consumer["repo-agent"]
+  to   = azurerm_storage_container.retired_repo_agent
+}
+
+removed {
+  from = azurerm_storage_container.retired_repo_agent
+
+  lifecycle {
+    destroy = false
+  }
+}
+
 # principal_type set explicitly: looking a just-created identity up in Entra
 # fails intermittently.
 resource "azurerm_role_assignment" "state_access" {

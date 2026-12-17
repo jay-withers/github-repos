@@ -100,3 +100,26 @@ resource "github_actions_environment_variable" "pipeline" {
   variable_name = each.value.name
   value         = each.value.value
 }
+
+# repo-agent left Azure. Its `dev` environment and operator variables move to
+# pipeline_environments. Delete these, and the pair in deploy.tf and state.tf,
+# once applied.
+moved {
+  from = github_repository_environment.state["repo-agent"]
+  to   = github_repository_environment.pipeline["repo-agent"]
+}
+
+moved {
+  from = github_actions_environment_variable.operator["repo-agent-TF_VAR_KEY_VAULT_ADMINISTRATOR_OBJECT_IDS"]
+  to   = github_actions_environment_variable.pipeline["repo-agent-TF_VAR_KEY_VAULT_ADMINISTRATOR_OBJECT_IDS"]
+}
+
+moved {
+  from = github_actions_environment_variable.operator["repo-agent-TF_VAR_ADMINISTRATOR_OBJECT_ID"]
+  to   = github_actions_environment_variable.pipeline["repo-agent-TF_VAR_ADMINISTRATOR_OBJECT_ID"]
+}
+
+moved {
+  from = github_actions_environment_variable.operator["repo-agent-TF_VAR_ALERT_EMAIL_ADDRESS"]
+  to   = github_actions_environment_variable.pipeline["repo-agent-TF_VAR_ALERT_EMAIL_ADDRESS"]
+}

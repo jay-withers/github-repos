@@ -26,6 +26,21 @@ resource "azurerm_resource_group" "deploy" {
   }
 }
 
+# repo-agent never deployed to this subscription, so its group is empty. The
+# provider refuses to delete a group that isn't.
+moved {
+  from = azurerm_resource_group.deploy["repo-agent-rg-repoagent-dev"]
+  to   = azurerm_resource_group.retired_repo_agent
+}
+
+removed {
+  from = azurerm_resource_group.retired_repo_agent
+
+  lifecycle {
+    destroy = true
+  }
+}
+
 # Can grant any role but those that grant roles; see local.rbac_admin_condition.
 resource "azurerm_role_assignment" "deploy_rbac_admin" {
   for_each = local.created_resource_groups

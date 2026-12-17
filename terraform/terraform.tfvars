@@ -119,15 +119,14 @@ repos = {
 
   "repo-agent" = {
     description = "Scheduled agent that scans every jay-withers repository for improvements and checks Renovate is working, then emails a digest"
-    topics      = ["azure", "go", "github-app", "renovate"]
-    # A tenant of azure-container-apps: its own resource group, Key Vault,
-    # identity and job. Reads GitHub as a read-only GitHub App.
+    topics      = ["aws", "lambda", "go", "github-app", "renovate"]
+    # A Lambda function on AWS, so not a platform tenant, and with no image to
+    # build. Reads GitHub as a read-only GitHub App.
     required_status_checks = [
       { context = "pre-commit / Pre-commit" },
       { context = "test / Test" },
       { context = "terraform / Terraform" },
       { context = "terraform-plan" },
-      { context = "container-build" },
     ]
     code_scanning = true
   }
@@ -416,6 +415,16 @@ pipeline_environments = {
       events_project             = "jaywithers-observability-dev"
     }
   }
+
+  # aws-landingzone creates the role.
+  "repo-agent" = {
+    environment        = "dev"
+    operator_variables = true
+    aws = {
+      role_arn = "arn:aws:iam::346899848944:role/repo-agent-deploy"
+      region   = "eu-west-2"
+    }
+  }
 }
 
 state_consumers = {
@@ -431,16 +440,6 @@ state_consumers = {
   "cloudflare" = {
     github_repo = "jay-withers/cloudflare"
     send_events = true
-  }
-
-  "repo-agent" = {
-    github_repo            = "jay-withers/repo-agent"
-    send_events            = true
-    deploy_resource_groups = ["rg-repoagent-dev"]
-    create_resource_groups = true
-    join_container_app_environments = [
-      { resource_group = "rg-platform-dev", name = "cae-platform-dev" },
-    ]
   }
 
   "career" = {

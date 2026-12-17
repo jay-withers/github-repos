@@ -104,18 +104,20 @@ variable "pipeline_environments" {
     aren't `state_consumers`, because their identity and state live
     elsewhere: azure-landingzone's own apply identity (its bootstrap
     component), the identities its landingzones component vends to spokes,
-    and Google Cloud identities (gcp-landingzone's). Keyed by repo name,
+    Google Cloud identities (gcp-landingzone's) and AWS roles
+    (aws-landingzone's). Keyed by repo name,
     which must also be in var.repos. A repo moving cloud can be both, with
     the same environment name.
 
-    Exactly one of `identity` or `gcp`. `identity` names the existing Azure
+    Exactly one of `identity`, `gcp` or `aws`. `identity` names the existing Azure
     user-assigned identity, looked up by data source to set AZURE_CLIENT_ID;
     nothing here creates or grants it beyond `send_events`. `gcp` sets
     GCP_WORKLOAD_IDENTITY_PROVIDER (the provider's full name) and, if given,
     GCP_SERVICE_ACCOUNT, for jay-withers/workflows' `cloud: gcp` (v1.32.0+);
     `events_project` sets GCP_EVENTS_PROJECT, where its deploys are recorded.
     They're literals: gcp-landingzone's bootstrap creates both, and this repo
-    has no Google access. `main_only` restricts deployments to main, for an
+    has no Google access. `aws` sets AWS_ROLE_ARN and AWS_REGION, for
+    `cloud: aws` (v1.47.0+), as literals for the same reason. `main_only` restricts deployments to main, for an
     environment whose identity can apply. `send_events` grants Monitoring
     Metrics Publisher on the events rule and sets EVENTS_INGESTION_ENDPOINT
     and EVENTS_DCR_IMMUTABLE_ID, as for a consumer; it is Azure's, so it
@@ -135,6 +137,10 @@ variable "pipeline_environments" {
       service_account            = optional(string)
       events_project             = optional(string)
     }))
+    aws = optional(object({
+      role_arn = string
+      region   = string
+    }))
     main_only          = optional(bool, false)
     send_events        = optional(bool, false)
     operator_variables = optional(bool, false)
@@ -143,8 +149,8 @@ variable "pipeline_environments" {
   default = {}
 
   validation {
-    condition     = alltrue([for p in values(var.pipeline_environments) : (p.identity == null) != (p.gcp == null)])
-    error_message = "Each pipeline environment takes exactly one of identity (Azure) or gcp."
+    condition     = alltrue([for p in values(var.pipeline_environments) : length([for cloud in [p.identity, p.gcp, p.aws] : true if cloud != null]) == 1])
+    error_message = "Each pipeline environment takes exactly one of identity (Azure), gcp or aws."
   }
 
   validation {
@@ -158,6 +164,14 @@ variable "pipeline_environments" {
       p.gcp == null ? true : can(regex("^projects/[0-9]+/locations/global/workloadIdentityPools/[^/]+/providers/[^/]+$", p.gcp.workload_identity_provider))
     ])
     error_message = "gcp.workload_identity_provider is the provider's full name: projects/<number>/locations/global/workloadIdentityPools/<pool>/providers/<provider>."
+  }
+
+  validation {
+    condition = alltrue([
+      for p in values(var.pipeline_environments) :
+      p.aws == null ? true : can(regex("^arn:aws:iam::[0-9]{12}:role/[\\w+=,.@-]+$", p.aws.role_arn))
+    ])
+    error_message = "aws.role_arn is the role's full ARN: arn:aws:iam::<account>:role/<name>."
   }
 }
 
