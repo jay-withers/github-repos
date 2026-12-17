@@ -81,6 +81,22 @@ repos = {
     code_scanning = true
   }
 
+  # AWS estate.
+
+  "aws-landingzone" = {
+    description             = "Terraform for the AWS foundations: the state bucket, GitHub Actions OIDC trust, per-repo deploy roles and the budget"
+    topics                  = ["aws", "terraform", "landing-zone"]
+    generated_from_template = "template-repo-terraform-root"
+    # The AWS counterpart of gcp-landingzone; must be applied before any repo
+    # deploys to AWS. Applied by hand only, with its state in its own bucket, so
+    # no state_consumers or pipeline_environments entry and no PR plan.
+    required_status_checks = [
+      { context = "pre-commit / Pre-commit" },
+      { context = "terraform / Terraform" },
+    ]
+    code_scanning = true
+  }
+
   # Workloads: applications with their own Terraform, image and CD.
 
   "market-agent" = {
