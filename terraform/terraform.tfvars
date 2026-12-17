@@ -148,10 +148,10 @@ repos = {
   }
 
   "finances" = {
-    description             = "Personal finance tracker, on the shared Container Apps environment"
-    topics                  = ["azure", "container-apps", "finance"]
+    description             = "Personal finance tracker, on Google Cloud Run"
+    topics                  = ["gcp", "cloud-run", "python", "fastapi", "finance"]
     generated_from_template = "template-repo-terraform-root"
-    # A tenant of azure-container-apps.
+    # On Google Cloud, same shape as health.
     required_status_checks = [
       { context = "pre-commit / Pre-commit" },
       { context = "test / Test" },
@@ -166,7 +166,7 @@ repos = {
     description             = "Career profile, LinkedIn-export import, job-opportunity aggregation and market/advancement insights, on the shared Container Apps environment"
     topics                  = ["azure", "python", "fastapi", "container-apps"]
     generated_from_template = "template-repo-terraform-root"
-    # A tenant of azure-container-apps, same shape as finances.
+    # A tenant of azure-container-apps.
     required_status_checks = [
       { context = "pre-commit / Pre-commit" },
       { context = "test / Test" },
@@ -391,12 +391,9 @@ pipeline_environments = {
     }
   }
 
-  # The same `dev` environment state_consumers["finances"] creates, so finances
-  # holds Azure and GCP variables until the move ends. Dropping either entry
-  # destroys the shared environment, and the other's variables with it: first
-  # `terraform state rm` the dropped entry's environment.
   "finances" = {
-    environment = "dev"
+    environment        = "dev"
+    operator_variables = true
     gcp = {
       workload_identity_provider = "projects/729113118420/locations/global/workloadIdentityPools/github/providers/github-actions"
       service_account            = "finances-deploy@jaywithers-finances-dev.iam.gserviceaccount.com"
@@ -424,16 +421,6 @@ state_consumers = {
     github_repo            = "jay-withers/repo-agent"
     send_events            = true
     deploy_resource_groups = ["rg-repoagent-dev"]
-    create_resource_groups = true
-    join_container_app_environments = [
-      { resource_group = "rg-platform-dev", name = "cae-platform-dev" },
-    ]
-  }
-
-  "finances" = {
-    github_repo            = "jay-withers/finances"
-    send_events            = true
-    deploy_resource_groups = ["rg-finances-dev"]
     create_resource_groups = true
     join_container_app_environments = [
       { resource_group = "rg-platform-dev", name = "cae-platform-dev" },
