@@ -117,6 +117,10 @@ locals {
           p.gcp.service_account != null ? { GCP_SERVICE_ACCOUNT = p.gcp.service_account } : {},
           p.gcp.events_project != null ? { GCP_EVENTS_PROJECT = p.gcp.events_project } : {},
         ) : {},
+        p.aws != null ? {
+          AWS_ROLE_ARN = p.aws.role_arn
+          AWS_REGION   = p.aws.region
+        } : {},
         p.send_events ? {
           EVENTS_INGESTION_ENDPOINT = data.azurerm_monitor_data_collection_endpoint.events[0].logs_ingestion_endpoint
           EVENTS_DCR_IMMUTABLE_ID   = data.azurerm_monitor_data_collection_rule.events[0].immutable_id
