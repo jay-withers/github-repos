@@ -213,8 +213,8 @@ repos = {
     topics                  = ["azure", "container-apps", "dotnet", "observability"]
     generated_from_template = "template-repo-terraform-root"
     # A tenant of azure-container-apps running obsview, which keeps no state:
-    # every view is a query on the shared workspace. Alerting stays in Azure
-    # Monitor, so nothing depends on it being awake.
+    # every view is a query on the shared workspace. The daily estate check
+    # reads it over MCP each morning, which wakes it, so it can scale to zero.
     required_status_checks = [
       { context = "pre-commit / Pre-commit" },
       { context = "test / Test" },
