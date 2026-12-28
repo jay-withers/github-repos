@@ -141,7 +141,7 @@ locals {
         name  = name
         value = value
       }
-    } if p.operator_variables
+    } if p.operator_secrets
   ]...)
 
   join_container_app_environments = merge([
