@@ -25,7 +25,7 @@ provider.
   `deploy_resource_groups`, and every pipeline environment with
   `operator_secrets`. Secrets, because Actions prints variables in its public
   logs. The same values are still set as variables until every consumer passes
-  `secrets: inherit`.
+  `secrets: inherit` to workflows v1.51.0+.
 - `terraform_data.private_vulnerability_reporting` (`repository.tf`) — turns on
   private vulnerability reporting for every repo through the REST API on
   apply, since the provider can't manage it. Uses `gh api`, so it

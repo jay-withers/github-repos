@@ -208,7 +208,7 @@ variable "operator" {
     principal_name = string
     email          = string
   })
-  # Else a plan prints them, and the terraform-pending issue is public.
+  # Else a plan prints them in the public run log.
   sensitive = true
 
   validation {
