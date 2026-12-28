@@ -205,6 +205,8 @@ variable "operator" {
     principal_name = string
     email          = string
   })
+  # Else a plan prints them, and the terraform-pending issue is public.
+  sensitive = true
 
   validation {
     condition     = can(regex("^[0-9a-f]{8}-([0-9a-f]{4}-){3}[0-9a-f]{12}$", var.operator.object_id))

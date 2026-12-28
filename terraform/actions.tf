@@ -24,6 +24,8 @@ resource "github_actions_environment_variable" "events" {
   value         = each.value.value
 }
 
+# Being replaced by the secrets below: Actions prints variables in its logs. They go once every
+# consumer passes `secrets: inherit`.
 resource "github_actions_environment_variable" "operator" {
   for_each = local.operator_github_variables
 
@@ -31,6 +33,16 @@ resource "github_actions_environment_variable" "operator" {
   environment   = github_repository_environment.state[each.value.consumer].environment
   variable_name = each.value.name
   value         = each.value.value
+}
+
+resource "github_actions_environment_secret" "operator" {
+  #checkov:skip=CKV_GIT_4:The operator's details are personal, not credentials, and var.operator is in state anyway
+  for_each = local.operator_github_variables
+
+  repository      = github_repository_environment.state[each.value.consumer].repository
+  environment     = github_repository_environment.state[each.value.consumer].environment
+  secret_name     = each.value.name
+  plaintext_value = each.value.value
 }
 
 # Main only, so a branch can neither log in as the apply identity nor read
@@ -90,6 +102,16 @@ resource "github_repository_environment_deployment_policy" "pipeline_main" {
   repository     = github_repository_environment.pipeline[each.key].repository
   environment    = github_repository_environment.pipeline[each.key].environment
   branch_pattern = "main"
+}
+
+resource "github_actions_environment_secret" "pipeline_operator" {
+  #checkov:skip=CKV_GIT_4:The operator's details are personal, not credentials, and var.operator is in state anyway
+  for_each = local.pipeline_operator_secrets
+
+  repository      = github_repository_environment.pipeline[each.value.repo].repository
+  environment     = github_repository_environment.pipeline[each.value.repo].environment
+  secret_name     = each.value.name
+  plaintext_value = each.value.value
 }
 
 resource "github_actions_environment_variable" "pipeline" {

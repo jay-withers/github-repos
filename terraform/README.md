@@ -19,9 +19,13 @@ provider.
   (`prevent_destroy`) and one container-scoped identity per entry in
   `var.state_consumers`, federated to that repo's GitHub Actions. Adding a
   consumer is one tfvars entry; no script to re-run.
-- `github_actions_environment_variable.operator` (`actions.tf`) — the
-  operator's object ID, UPN and alert address as `TF_VAR_*` variables on the
-  `dev` environment of every consumer with `deploy_resource_groups`.
+- `github_actions_environment_secret.operator` and `.pipeline_operator`
+  (`actions.tf`) — the operator's object ID and alert address as `TF_VAR_*`
+  secrets on the `dev` environment of every consumer with
+  `deploy_resource_groups`, and every pipeline environment with
+  `operator_variables`. Secrets, because Actions prints variables in its public
+  logs. The same values are still set as variables until every consumer passes
+  `secrets: inherit`.
 - `terraform_data.private_vulnerability_reporting` (`repository.tf`) — turns on
   private vulnerability reporting for every repo through the REST API on
   apply, since the provider can't manage it. Uses `gh api`, so it
@@ -151,7 +155,7 @@ the ruleset's Admin `bypass_actors` exemption:
 
 **The operator** — `var.operator` (object ID, UPN, alert address) has no
 default, so it isn't committed. CI reads it from a `TF_VAR_OPERATOR`
-variable on `apply`; set it with `gh variable set
+variable on `apply` (moving to a secret, as Actions prints variables in its public logs); set it with `gh variable set
 TF_VAR_OPERATOR --env apply -R jay-withers/github-repos --body
 '{"object_id":"…","principal_name":"…","email":"…"}'`. Locally, export the
 same JSON as `TF_VAR_operator`. `actions.tf` passes it on to every consumer
@@ -221,6 +225,8 @@ No modules.
 | [azurerm_storage_container.consumer](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/storage_container) | resource |
 | [azurerm_storage_container.self](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/storage_container) | resource |
 | [azurerm_user_assigned_identity.state](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/user_assigned_identity) | resource |
+| [github_actions_environment_secret.operator](https://registry.terraform.io/providers/integrations/github/latest/docs/resources/actions_environment_secret) | resource |
+| [github_actions_environment_secret.pipeline_operator](https://registry.terraform.io/providers/integrations/github/latest/docs/resources/actions_environment_secret) | resource |
 | [github_actions_environment_variable.apply](https://registry.terraform.io/providers/integrations/github/latest/docs/resources/actions_environment_variable) | resource |
 | [github_actions_environment_variable.events](https://registry.terraform.io/providers/integrations/github/latest/docs/resources/actions_environment_variable) | resource |
 | [github_actions_environment_variable.operator](https://registry.terraform.io/providers/integrations/github/latest/docs/resources/actions_environment_variable) | resource |
