@@ -123,7 +123,9 @@ variable "pipeline_environments" {
     and EVENTS_DCR_IMMUTABLE_ID, as for a consumer; it is Azure's, so it
     needs `identity`. `operator_variables` sets
     the operator's TF_VAR_* variables, as for a consumer that applies from its
-    pipeline (local.operator_github_variables).
+    pipeline (local.operator_github_variables). `operator_secrets` sets the
+    same names as secrets, which Actions keeps out of its logs, and will
+    replace it.
   DESCRIPTION
 
   type = map(object({
@@ -144,6 +146,7 @@ variable "pipeline_environments" {
     main_only          = optional(bool, false)
     send_events        = optional(bool, false)
     operator_variables = optional(bool, false)
+    operator_secrets   = optional(bool, false)
   }))
 
   default = {}
@@ -205,6 +208,8 @@ variable "operator" {
     principal_name = string
     email          = string
   })
+  # Else a plan prints them in the public run log.
+  sensitive = true
 
   validation {
     condition     = can(regex("^[0-9a-f]{8}-([0-9a-f]{4}-){3}[0-9a-f]{12}$", var.operator.object_id))

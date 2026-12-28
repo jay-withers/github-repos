@@ -134,6 +134,16 @@ locals {
     }
   ]...)
 
+  pipeline_operator_secrets = merge([
+    for key, p in var.pipeline_environments : {
+      for name, value in local.operator_variables : "${key}-${name}" => {
+        repo  = key
+        name  = name
+        value = value
+      }
+    } if p.operator_secrets
+  ]...)
+
   join_container_app_environments = merge([
     for key, c in var.state_consumers : {
       for env in c.join_container_app_environments : "${key}-${env.resource_group}-${env.name}" => {
@@ -193,6 +203,7 @@ locals {
     }
   ]...)
 
+  # Personal, so secrets: Actions prints variables in its logs, which are public.
   # Terraform ignores TF_VAR_* a root doesn't declare, so one set covers every
   # consumer.
   operator_variables = {
