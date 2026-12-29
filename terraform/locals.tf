@@ -211,6 +211,8 @@ locals {
     TF_VAR_ALERT_EMAIL_ADDRESS                = var.operator.email
   }
 
+  # Not where the pipeline entry already sets them: two resources on one secret
+  # each make the other look stale, on every plan.
   operator_github_secrets = merge([
     for key, c in var.state_consumers : {
       for name, value in local.operator_values : "${key}-${name}" => {
@@ -218,6 +220,6 @@ locals {
         name     = name
         value    = value
       }
-    } if length(c.deploy_resource_groups) > 0
+    } if length(c.deploy_resource_groups) > 0 && !try(var.pipeline_environments[key].operator_secrets, false)
   ]...)
 }

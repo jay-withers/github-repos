@@ -134,8 +134,9 @@ repos = {
   "health" = {
     description = "Health tracker: a twice-weekly full-body training log with progression suggestions, Garmin activity sync and weekly insights, on Google Cloud Run"
     topics      = ["gcp", "cloud-run", "python", "fastapi"]
-    # On Google Cloud, so not a platform tenant. Its log bucket holds training
-    # history nothing reconstructs.
+    # On Google Cloud, with a failover standby on azure-container-apps, so it is
+    # also a tenant of that. Its log bucket holds training history nothing
+    # reconstructs.
     required_status_checks = [
       { context = "pre-commit / Pre-commit" },
       { context = "test / Test" },
@@ -448,6 +449,20 @@ state_consumers = {
     github_repo            = "jay-withers/career"
     send_events            = true
     deploy_resource_groups = ["rg-career-dev"]
+    create_resource_groups = true
+    join_container_app_environments = [
+      { resource_group = "rg-platform-dev", name = "cae-platform-dev" },
+    ]
+  }
+
+  # Only its failover standby is on Azure. Its Google identity is in
+  # pipeline_environments, on the same `dev` environment. Removing either entry
+  # deletes that environment and the other's variables: forget it first with
+  # `moved` and `removed { destroy = false }`, as #190 did.
+  "health" = {
+    github_repo            = "jay-withers/health"
+    send_events            = true
+    deploy_resource_groups = ["rg-health-dev"]
     create_resource_groups = true
     join_container_app_environments = [
       { resource_group = "rg-platform-dev", name = "cae-platform-dev" },
