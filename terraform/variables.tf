@@ -200,7 +200,7 @@ variable "operator" {
     local.operator_github_variables, so no consumer commits them. No default,
     so they aren't committed here either: CI reads TF_VAR_OPERATOR from this
     repo's `apply` environment, set by hand
-    (`gh variable set TF_VAR_OPERATOR --env apply`), and a local plan needs
+    (`gh secret set TF_VAR_OPERATOR --env apply`), and a local plan needs
     TF_VAR_operator exported.
   DESCRIPTION
   type = object({
