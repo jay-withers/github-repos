@@ -51,14 +51,16 @@ repos = {
   }
 
   "cloudflare" = {
-    description             = "Terraform for the jaywithers.uk DNS records on Cloudflare: every app's custom-domain CNAME and asuid TXT, and mail records"
+    description             = "Terraform for Cloudflare: the jaywithers.uk DNS records, the backup bucket, and the Worker that moves health to its Azure standby"
     topics                  = ["cloudflare", "dns", "terraform"]
     generated_from_template = "template-repo-terraform-root"
     # Each app's custom-domain CNAME and asuid TXT; they must stay DNS only
     # (never proxied) for the managed certificates to validate. Its identity is
-    # state-only; Cloudflare auth is a zone-scoped token on its `dev` environment.
+    # state-only; Cloudflare auth is an API token on its `dev` environment.
+    # `test / Test` is the failover Worker's suite: a merge uploads the Worker.
     required_status_checks = [
       { context = "pre-commit / Pre-commit" },
+      { context = "test / Test" },
       { context = "terraform / Terraform" },
       { context = "terraform-plan" },
     ]
