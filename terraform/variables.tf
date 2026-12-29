@@ -121,11 +121,9 @@ variable "pipeline_environments" {
     environment whose identity can apply. `send_events` grants Monitoring
     Metrics Publisher on the events rule and sets EVENTS_INGESTION_ENDPOINT
     and EVENTS_DCR_IMMUTABLE_ID, as for a consumer; it is Azure's, so it
-    needs `identity`. `operator_variables` sets
-    the operator's TF_VAR_* variables, as for a consumer that applies from its
-    pipeline (local.operator_github_variables). `operator_secrets` sets the
-    same names as secrets, which Actions keeps out of its logs, and will
-    replace it.
+    needs `identity`. `operator_secrets` sets
+    the operator's TF_VAR_* secrets, as for a consumer that applies from its
+    pipeline (local.operator_github_secrets).
   DESCRIPTION
 
   type = map(object({
@@ -143,10 +141,9 @@ variable "pipeline_environments" {
       role_arn = string
       region   = string
     }))
-    main_only          = optional(bool, false)
-    send_events        = optional(bool, false)
-    operator_variables = optional(bool, false)
-    operator_secrets   = optional(bool, false)
+    main_only        = optional(bool, false)
+    send_events      = optional(bool, false)
+    operator_secrets = optional(bool, false)
   }))
 
   default = {}
@@ -196,8 +193,8 @@ variable "operator" {
   description = <<-DESCRIPTION
     The person who runs this estate: Entra user object ID, user principal
     name, and the address platform alerts go to. Set on every consumer that
-    applies from its own pipeline as the TF_VAR_* environment variables in
-    local.operator_github_variables, so no consumer commits them. No default,
+    applies from its own pipeline as the TF_VAR_* environment secrets in
+    local.operator_github_secrets, so no consumer commits them. No default,
     so they aren't committed here either: CI reads TF_VAR_OPERATOR from this
     repo's `apply` environment, set by hand
     (`gh secret set TF_VAR_OPERATOR --env apply`), and a local plan needs

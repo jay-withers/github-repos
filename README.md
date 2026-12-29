@@ -26,9 +26,9 @@ what each resource does, state, and auth.
   Contributor on their resource groups (optionally created here), conditioned
   RBAC Administrator, join on the shared Container Apps environment, and a
   lock-creator role that can add a `CanNotDelete` lock but never remove one.
-- **Environment variables** (`actions.tf`): `AZURE_CLIENT_ID`,
-  `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID` and the operator's `TF_VAR_*`
-  values on each consumer's `dev` environment.
+- **Environment variables and secrets** (`actions.tf`): `AZURE_CLIENT_ID`,
+  `AZURE_TENANT_ID` and `AZURE_SUBSCRIPTION_ID` as variables, and the operator's
+  `TF_VAR_*` values as secrets, on each consumer's `dev` environment.
 
 `terraform/terraform.tfvars` is committed: it *is* the desired state, and its
 comments are the estate's catalogue (grouping, apply order, dependencies).

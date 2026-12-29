@@ -124,8 +124,7 @@ locals {
         p.send_events ? {
           EVENTS_INGESTION_ENDPOINT = data.azurerm_monitor_data_collection_endpoint.events[0].logs_ingestion_endpoint
           EVENTS_DCR_IMMUTABLE_ID   = data.azurerm_monitor_data_collection_rule.events[0].immutable_id
-        } : {},
-        p.operator_variables ? local.operator_variables : {}
+        } : {}
         ) : "${key}-${name}" => {
         repo  = key
         name  = name
@@ -136,7 +135,7 @@ locals {
 
   pipeline_operator_secrets = merge([
     for key, p in var.pipeline_environments : {
-      for name, value in local.operator_variables : "${key}-${name}" => {
+      for name, value in local.operator_values : "${key}-${name}" => {
         repo  = key
         name  = name
         value = value
@@ -206,15 +205,15 @@ locals {
   # Personal, so secrets: Actions prints variables in its logs, which are public.
   # Terraform ignores TF_VAR_* a root doesn't declare, so one set covers every
   # consumer.
-  operator_variables = {
+  operator_values = {
     TF_VAR_KEY_VAULT_ADMINISTRATOR_OBJECT_IDS = jsonencode([var.operator.object_id])
     TF_VAR_ADMINISTRATOR_OBJECT_ID            = var.operator.object_id
     TF_VAR_ALERT_EMAIL_ADDRESS                = var.operator.email
   }
 
-  operator_github_variables = merge([
+  operator_github_secrets = merge([
     for key, c in var.state_consumers : {
-      for name, value in local.operator_variables : "${key}-${name}" => {
+      for name, value in local.operator_values : "${key}-${name}" => {
         consumer = key
         name     = name
         value    = value
