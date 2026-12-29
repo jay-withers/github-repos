@@ -376,8 +376,7 @@ pipeline_environments = {
     }
     send_events = true
     # Its grants name the operator by object ID, not whoever applies.
-    operator_variables = true
-    operator_secrets   = true
+    operator_secrets = true
   }
 
   # Can grant within the apps folder and platform project, so main only.
@@ -391,9 +390,8 @@ pipeline_environments = {
   }
 
   "health" = {
-    environment        = "dev"
-    operator_variables = true
-    operator_secrets   = true
+    environment      = "dev"
+    operator_secrets = true
     gcp = {
       workload_identity_provider = "projects/729113118420/locations/global/workloadIdentityPools/github/providers/github-actions"
       service_account            = "health-deploy@jaywithers-health-dev.iam.gserviceaccount.com"
@@ -411,9 +409,8 @@ pipeline_environments = {
   }
 
   "finances" = {
-    environment        = "dev"
-    operator_variables = true
-    operator_secrets   = true
+    environment      = "dev"
+    operator_secrets = true
     gcp = {
       workload_identity_provider = "projects/729113118420/locations/global/workloadIdentityPools/github/providers/github-actions"
       service_account            = "finances-deploy@jaywithers-finances-dev.iam.gserviceaccount.com"
@@ -423,9 +420,8 @@ pipeline_environments = {
 
   # aws-landingzone creates the role.
   "repo-agent" = {
-    environment        = "dev"
-    operator_variables = true
-    operator_secrets   = true
+    environment      = "dev"
+    operator_secrets = true
     aws = {
       role_arn = "arn:aws:iam::346899848944:role/repo-agent-deploy"
       region   = "eu-west-2"
