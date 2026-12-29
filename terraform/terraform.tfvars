@@ -456,7 +456,9 @@ state_consumers = {
   }
 
   # Only its failover standby is on Azure. Its Google identity is in
-  # pipeline_environments, on the same `dev` environment.
+  # pipeline_environments, on the same `dev` environment. Removing either entry
+  # deletes that environment and the other's variables: forget it first with
+  # `moved` and `removed { destroy = false }`, as #190 did.
   "health" = {
     github_repo            = "jay-withers/health"
     send_events            = true

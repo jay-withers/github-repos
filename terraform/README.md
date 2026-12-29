@@ -23,7 +23,8 @@ provider.
   (`actions.tf`) — the operator's object ID and alert address as `TF_VAR_*`
   secrets on the `dev` environment of every consumer with
   `deploy_resource_groups`, and every pipeline environment with
-  `operator_secrets`. Secrets, because Actions prints variables in its public
+  `operator_secrets`. A repo in both maps gets them once, from the pipeline
+  entry. Secrets, because Actions prints variables in its public
   logs. A consumer's callers must pass `secrets: inherit` to workflows v1.51.0+.
 - `terraform_data.private_vulnerability_reporting` (`repository.tf`) — turns on
   private vulnerability reporting for every repo through the REST API on
