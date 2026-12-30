@@ -69,6 +69,35 @@ resource "github_actions_environment_variable" "apply" {
   value         = each.value
 }
 
+resource "github_repository_environment" "consumer_apply" {
+  for_each = local.apply_consumers
+
+  repository  = github_repository_environment.state[each.key].repository
+  environment = local.apply_environment
+
+  deployment_branch_policy {
+    protected_branches     = false
+    custom_branch_policies = true
+  }
+}
+
+resource "github_repository_environment_deployment_policy" "consumer_apply_main" {
+  for_each = local.apply_consumers
+
+  repository     = github_repository_environment.consumer_apply[each.key].repository
+  environment    = github_repository_environment.consumer_apply[each.key].environment
+  branch_pattern = "main"
+}
+
+resource "github_actions_environment_variable" "consumer_apply" {
+  for_each = { for key, v in local.state_github_variables : key => v if contains(local.apply_consumers, v.consumer) }
+
+  repository    = github_repository_environment.consumer_apply[each.value.consumer].repository
+  environment   = github_repository_environment.consumer_apply[each.value.consumer].environment
+  variable_name = each.value.name
+  value         = each.value.value
+}
+
 resource "github_repository_environment" "pipeline" {
   for_each = var.pipeline_environments
 

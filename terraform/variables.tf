@@ -51,6 +51,10 @@ variable "state_consumers" {
     state.tf creates (prevent_destroy, so removing an entry leaves the
     container and its state behind).
 
+    `apply_environment` adds a main-only `apply` environment that logs in as
+    the same identity, for a consumer whose applies need a stronger secret
+    than its PR plans. The secret itself is set by hand.
+
     `deploy_resource_groups` lists the resource groups the consumer's
     pipeline may apply into: Contributor on each, plus Reader on the
     subscription so plans can resolve providers and other repos' resources
@@ -86,6 +90,7 @@ variable "state_consumers" {
   type = map(object({
     github_repo            = string
     federated_subjects     = optional(map(string))
+    apply_environment      = optional(bool, false)
     deploy_resource_groups = optional(list(string), [])
     create_resource_groups = optional(bool, false)
     join_container_app_environments = optional(list(object({
