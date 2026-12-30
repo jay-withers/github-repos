@@ -7,7 +7,7 @@ repos = {
   # Azure estate. Apply order runs downwards.
 
   "azure-landingzone" = {
-    description = "Terraform for a single-subscription Azure landing zone, built as a home lab on a Visual Studio subscription's $150/month credit"
+    description = "Terraform for a single-subscription Azure landing zone, built as a home lab on a personal subscription with a £10/month budget"
     topics      = ["azure", "terraform", "landing-zone"]
     # The root of the estate: `connectivity` owns the hub VNet and private DNS,
     # `landingzones` vends resource groups and identities to spokes. Both must
