@@ -56,7 +56,8 @@ repos = {
     generated_from_template = "template-repo-terraform-root"
     # Each app's custom-domain CNAME and asuid TXT; they must stay DNS only
     # (never proxied) for the managed certificates to validate. Its identity is
-    # state-only; Cloudflare auth is an API token on its `dev` environment.
+    # state-only; Cloudflare auth is an API token on each environment: `dev`'s
+    # reads, for plans, and `apply`'s edits.
     # `test / Test` is the failover Worker's suite: a merge uploads the Worker.
     required_status_checks = [
       { context = "pre-commit / Pre-commit" },
@@ -441,10 +442,12 @@ state_consumers = {
     send_events            = true
   }
 
-  # Applies to Cloudflare, not Azure: no resource group.
+  # Applies to Cloudflare, not Azure: no resource group. Its edit token is on
+  # `apply`, so a branch's plan never holds it.
   "cloudflare" = {
-    github_repo = "jay-withers/cloudflare"
-    send_events = true
+    github_repo       = "jay-withers/cloudflare"
+    apply_environment = true
+    send_events       = true
   }
 
   "career" = {

@@ -44,7 +44,7 @@ locals {
   admin_role_id   = 5
   renovate_app_id = 2740
 
-  # One environment for plan and apply, so one federated credential covers both.
+  # Plan and apply both, unless a consumer sets `apply_environment`.
   state_environment = "dev"
 
   # Main only, so branch code never holds subscription-wide rights.
@@ -99,6 +99,8 @@ locals {
   EOT
 
   deploy_consumers = toset([for key, c in var.state_consumers : key if length(c.deploy_resource_groups) > 0])
+
+  apply_consumers = toset([for key, c in var.state_consumers : key if c.apply_environment])
 
   event_consumers = toset([for key, c in var.state_consumers : key if c.send_events])
 
@@ -158,13 +160,13 @@ locals {
   state_federated_credentials = merge([
     for key, c in var.state_consumers : {
       for name, subject in coalesce(c.federated_subjects, {
-        (local.state_environment) = format(
+        for environment in concat([local.state_environment], c.apply_environment ? [local.apply_environment] : []) : environment => format(
           "repo:%s@%s/%s@%s:environment:%s",
           data.github_user.owner.login,
           data.github_user.owner.id,
           github_repository.this[split("/", c.github_repo)[1]].name,
           github_repository.this[split("/", c.github_repo)[1]].repo_id,
-          local.state_environment,
+          environment,
         )
         }) : "${key}-${name}" => {
         consumer = key
