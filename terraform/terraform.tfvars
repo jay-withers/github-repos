@@ -335,6 +335,7 @@ repos = {
     # environment.
     required_status_checks = [
       { context = "pre-commit / Pre-commit" },
+      { context = "test / Test" },
       { context = "terraform / Terraform" },
     ]
     code_scanning = true
