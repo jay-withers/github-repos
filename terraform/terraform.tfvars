@@ -327,6 +327,19 @@ repos = {
     code_scanning = true
   }
 
+  "developer-portal" = {
+    description             = "Terraform and a catalogue sync for the estate's developer portal on Port: every repository, how it meets the repo standard, and request forms"
+    topics                  = ["port", "developer-portal", "terraform", "python"]
+    generated_from_template = "template-repo-terraform-root"
+    # No PR plan: Port's credentials are only on the main-only `apply`
+    # environment.
+    required_status_checks = [
+      { context = "pre-commit / Pre-commit" },
+      { context = "terraform / Terraform" },
+    ]
+    code_scanning = true
+  }
+
   "template-repo-base" = {
     description = "Language-agnostic repository template: mise-pinned tools, pre-commit hooks, CI workflows, Renovate and Conventional Commits, with no application code"
     topics      = ["template", "scaffolding"]
@@ -446,6 +459,14 @@ state_consumers = {
   # `apply`, so a branch's plan never holds it.
   "cloudflare" = {
     github_repo       = "jay-withers/cloudflare"
+    apply_environment = true
+    send_events       = true
+  }
+
+  # Applies to Port, not Azure: no resource group. Its credentials are on
+  # `apply`, so a branch never holds them.
+  "developer-portal" = {
+    github_repo       = "jay-withers/developer-portal"
     apply_environment = true
     send_events       = true
   }
