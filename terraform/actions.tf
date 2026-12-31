@@ -90,7 +90,10 @@ resource "github_repository_environment_deployment_policy" "consumer_apply_main"
 }
 
 resource "github_actions_environment_variable" "consumer_apply" {
-  for_each = { for key, v in local.state_github_variables : key => v if contains(local.apply_consumers, v.consumer) }
+  for_each = {
+    for key, v in merge(local.state_github_variables, local.events_github_variables) : key => v
+    if contains(local.apply_consumers, v.consumer)
+  }
 
   repository    = github_repository_environment.consumer_apply[each.value.consumer].repository
   environment   = github_repository_environment.consumer_apply[each.value.consumer].environment
