@@ -348,6 +348,7 @@ repos = {
     required_status_checks = [
       { context = "pre-commit / Pre-commit" },
       { context = "terraform / Terraform" },
+      { context = "terraform-plan" },
     ]
     code_scanning = true
   }
