@@ -341,6 +341,17 @@ repos = {
     code_scanning = true
   }
 
+  "sentry" = {
+    description             = "Terraform for Sentry, which collects every app's errors and page timings: the team, projects, privacy settings and alert rules"
+    topics                  = ["sentry", "observability", "terraform"]
+    generated_from_template = "template-repo-terraform-root"
+    required_status_checks = [
+      { context = "pre-commit / Pre-commit" },
+      { context = "terraform / Terraform" },
+    ]
+    code_scanning = true
+  }
+
   "template-repo-base" = {
     description = "Language-agnostic repository template: mise-pinned tools, pre-commit hooks, CI workflows, Renovate and Conventional Commits, with no application code"
     topics      = ["template", "scaffolding"]
@@ -468,6 +479,14 @@ state_consumers = {
   # `apply`, so a branch never holds them.
   "developer-portal" = {
     github_repo       = "jay-withers/developer-portal"
+    apply_environment = true
+    send_events       = true
+  }
+
+  # Applies to Sentry, not Azure: no resource group. Its edit token is on
+  # `apply`, so a branch's plan never holds it.
+  "sentry" = {
+    github_repo       = "jay-withers/sentry"
     apply_environment = true
     send_events       = true
   }

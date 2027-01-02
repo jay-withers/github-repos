@@ -65,7 +65,7 @@ provider.
   declares `environment: dev` — CI and CD alike. Every consumer must also be
   in `var.repos`.
 - `github_repository_environment.consumer_apply` (`actions.tf`) — for a consumer
-  with `apply_environment` (cloudflare, developer-portal), a main-only `apply` environment that
+  with `apply_environment` (cloudflare, developer-portal, sentry), a main-only `apply` environment that
   logs in as the same identity. It holds a secret PR plans must not see, set by
   hand.
 
